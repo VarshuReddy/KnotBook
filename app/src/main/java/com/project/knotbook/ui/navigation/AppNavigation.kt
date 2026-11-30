@@ -116,6 +116,9 @@ fun AppNavigation() {
                                 inclusive = true
                             }
                         }
+                    },
+                    onProjectSavedOffline = {
+                        navController.popBackStack()
                     }
                 )
             }

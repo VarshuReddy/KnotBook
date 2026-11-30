@@ -41,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.knotbook.model.CreateProjectRequest
+import com.project.knotbook.model.CreateProjectResult
 import com.project.knotbook.model.HookRequest
 import com.project.knotbook.model.YarnRequest
+import com.project.knotbook.ui.components.OfflineBanner
 import com.project.knotbook.ui.theme.Cocoa
 import com.project.knotbook.ui.theme.Cream
 import com.project.knotbook.ui.theme.HotPink
@@ -61,7 +63,8 @@ private data class YarnForm(
 fun AddProjectScreen(
     viewModel: AddProjectViewModel = hiltViewModel(),
     onBackClick: () -> Unit,
-    onProjectCreated: (Long) -> Unit
+    onProjectCreated: (Long) -> Unit,
+    onProjectSavedOffline: () -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -78,10 +81,25 @@ fun AddProjectScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+
     LaunchedEffect(uiState) {
-        if (uiState is AddProjectUiState.Success) {
-            onProjectCreated((uiState as AddProjectUiState.Success).projectId)
-            viewModel.resetState()
+        when (val state = uiState) {
+            is AddProjectUiState.Success -> {
+                when (val result = state.result) {
+                    is CreateProjectResult.Created -> {
+                        viewModel.resetState()
+                        onProjectCreated(result.project.id)
+                    }
+
+                    is CreateProjectResult.SavedOffline -> {
+                        viewModel.resetState()
+                        onProjectSavedOffline()
+                    }
+                }
+            }
+
+            else -> Unit
         }
     }
 
@@ -116,6 +134,10 @@ fun AddProjectScreen(
 
             // Project information
             FormSection("Project information")
+
+            if (!isOnline) {
+                OfflineBanner()
+            }
 
             OutlinedTextField(
                 value = title,

@@ -2,11 +2,14 @@ package com.project.knotbook.repository
 
 import com.project.knotbook.model.AddTimeRequest
 import com.project.knotbook.model.CreateProjectRequest
+import com.project.knotbook.model.CreateProjectResult
+import com.project.knotbook.model.PendingProjectEntity
 import com.project.knotbook.model.ProjectDetailResponse
 import com.project.knotbook.model.ProjectListResponse
 import com.project.knotbook.model.ProjectNoteRequest
 import com.project.knotbook.model.ProjectNoteResponse
 import com.project.knotbook.model.ProjectPhotoResponse
+import kotlinx.coroutines.flow.Flow
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
@@ -20,7 +23,10 @@ interface ProjectRepository {
 
     suspend fun createProject(
         request: CreateProjectRequest
-    ): ProjectDetailResponse
+    ): CreateProjectResult
+
+    fun getPendingProjects(): Flow<List<PendingProjectEntity>>
+
 
     suspend fun getProject(projectId: Long): ProjectDetailResponse
 

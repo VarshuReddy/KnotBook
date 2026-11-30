@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.knotbook.model.ProjectListItemResponse
+import com.project.knotbook.ui.components.OfflineBanner
 import com.project.knotbook.ui.components.ProjectCoverImage
 import com.project.knotbook.ui.theme.Blush
 import com.project.knotbook.ui.theme.ButterYellow
@@ -78,6 +79,8 @@ fun ProjectsScreen(
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = Cream,
@@ -220,6 +223,10 @@ fun ProjectsScreen(
 
             Spacer(Modifier.height(12.dp))
 
+            if (!isOnline) {
+                OfflineBanner()
+            }
+
             when (val state = uiState) {
                 is ProjectsUiState.Loading -> {
                     Box(
@@ -279,7 +286,9 @@ fun ProjectsScreen(
                             items(state.projects, key = { it.id }) { project ->
                                 ProjectCard(
                                     project = project,
-                                    onClick = { onProjectClick(project.id) }
+                                    onClick = { if (!project.isPendingSync) {
+                                        onProjectClick(project.id)
+                                    }}
                                 )
                             }
                         }

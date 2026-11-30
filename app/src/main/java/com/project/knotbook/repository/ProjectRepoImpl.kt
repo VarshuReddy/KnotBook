@@ -1,20 +1,30 @@
 package com.project.knotbook.repository
 
+import com.google.gson.Gson
 import com.project.knotbook.api.ProjectApi
+import com.project.knotbook.dao.PendingProjectDao
 import com.project.knotbook.model.AddTimeRequest
 import com.project.knotbook.model.CreateProjectRequest
+import com.project.knotbook.model.CreateProjectResult
+import com.project.knotbook.model.PendingProjectEntity
 import com.project.knotbook.model.ProjectDetailResponse
 import com.project.knotbook.model.ProjectListResponse
 import com.project.knotbook.model.ProjectNoteRequest
 import com.project.knotbook.model.ProjectNoteResponse
 import com.project.knotbook.model.ProjectPhotoResponse
+import com.project.knotbook.utils.NetworkMonitor
 import jakarta.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.HttpException
+import java.io.IOException
 
 class ProjectRepositoryImpl @Inject constructor(
-    private val projectApi: ProjectApi
+    private val projectApi: ProjectApi,
+    private val pendingProjectDao: PendingProjectDao,
+    private val networkMonitor: NetworkMonitor
 ) : ProjectRepository {
 
     override suspend fun getProjects(
@@ -28,8 +38,43 @@ class ProjectRepositoryImpl @Inject constructor(
 
     override suspend fun createProject(
         request: CreateProjectRequest
-    ): ProjectDetailResponse {
-        return projectApi.createProject(request)
+    ): CreateProjectResult {
+
+        val online = networkMonitor.isOnline.first()
+
+        if (!online) {
+            return saveProjectLocally(request)
+        }
+
+        return try {
+            val project = projectApi.createProject(request)
+
+            CreateProjectResult.Created(project)
+
+        } catch (e: IOException) {
+            // Network disappeared while the request was being made.
+            saveProjectLocally(request)
+        }
+    }
+
+    private suspend fun saveProjectLocally(
+        request: CreateProjectRequest
+    ): CreateProjectResult.SavedOffline {
+
+        val entity = PendingProjectEntity(
+            title = request.title,
+            category = request.category,
+            status = request.status,
+            requestJson = Gson(). toJson(request)
+        )
+
+        val localId = pendingProjectDao.insert(entity)
+
+        return CreateProjectResult.SavedOffline(localId)
+    }
+
+    override fun getPendingProjects(): Flow<List<PendingProjectEntity>> {
+        return pendingProjectDao.getAllPendingProjects()
     }
 
     override suspend fun getProject(
