@@ -11,4 +11,5 @@ class DashboardRepositoryImpl @Inject constructor(
     override suspend fun getDashboard(): DashboardResponse {
         return dashboardApi.getDashboard()
     }
+
 }

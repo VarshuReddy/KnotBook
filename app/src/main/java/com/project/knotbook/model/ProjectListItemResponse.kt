@@ -8,5 +8,6 @@ data class ProjectListItemResponse(
     val coverImageUrl: String?,
     val startDate: String?,
     val totalTimeMinutes: Long,
-    val isPendingSync: Boolean = false
+    val isPendingSync: Boolean = false,
+    val syncStatus: String? = null
 )

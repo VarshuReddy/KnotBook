@@ -427,7 +427,7 @@ fun AddProjectScreen(
                                 endDate = endDate.trim()
                                     .takeIf { it.isNotEmpty() },
                                 yarns = parsedYarns,
-                                hooks = parsedHooks
+                                hooks = parsedHooks,
                             )
                         )
                     }

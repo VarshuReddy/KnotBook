@@ -6,6 +6,7 @@ import com.project.knotbook.model.PendingProjectEntity
 import com.project.knotbook.model.ProjectListItemResponse
 import com.project.knotbook.repository.ProjectRepository
 import com.project.knotbook.utils.NetworkMonitor
+import com.project.knotbook.utils.ProjectSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.Job
@@ -31,7 +32,8 @@ sealed interface ProjectsUiState {
 @HiltViewModel
 class ProjectViewModel @Inject constructor(
     private val repository: ProjectRepository,
-    networkMonitor: NetworkMonitor
+    networkMonitor: NetworkMonitor,
+    private val syncScheduler: ProjectSyncScheduler
 ) : ViewModel() {
 
     private val _uiState =
@@ -48,17 +50,29 @@ class ProjectViewModel @Inject constructor(
     val isOnline = networkMonitor.isOnline.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = true
+        initialValue = false
     )
 
     private var searchJob: Job? = null
 
+
+
     init {
         viewModelScope.launch {
-            isOnline.collect { online ->
-                if (online) {
-                    loadProjects()
-                } else {
+            isOnline.collect {
+                loadProjects()
+            }
+        }
+
+        // Observe WorkManager synchronization.
+        viewModelScope.launch {
+            syncScheduler.observeSyncWork().collect { workInfos ->
+
+                val allFinished =
+                    workInfos.isNotEmpty() &&
+                            workInfos.all { it.state.isFinished }
+
+                if (allFinished) {
                     loadProjects()
                 }
             }
@@ -163,6 +177,13 @@ class ProjectViewModel @Inject constructor(
             coverImageUrl = null,
             startDate = null,
             totalTimeMinutes = 0L,
-            isPendingSync = true
+            isPendingSync = true,
+            syncStatus = syncStatus
         )
+
+    fun retryFailedProjects() {
+        viewModelScope.launch {
+            repository.retryFailedProjects()
+        }
+    }
 }

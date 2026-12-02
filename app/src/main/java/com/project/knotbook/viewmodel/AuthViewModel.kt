@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.project.knotbook.model.LoginRequest
 import com.project.knotbook.model.RegisterRequest
 import com.project.knotbook.repository.AuthRepository
+import com.project.knotbook.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,7 @@ sealed interface UiState<out T> {
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository // it sees 2 AuthRepo types..so @Binds comes in
+    ,private val projectRepository: ProjectRepository
 ) : ViewModel(){
 
     private val _loginState =
@@ -47,6 +49,7 @@ class AuthViewModel @Inject constructor(
             ) {
                 is UiState.Success<*> -> {
                     _loginState.value = UiState.Success(Unit)
+                    projectRepository.resumeProjectsAfterLogin()
                 }
 
                 is UiState.Error -> {

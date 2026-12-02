@@ -1,7 +1,8 @@
-package com.project.knotbook
+package com.project.knotbook.di
 
 import android.content.Context
 import androidx.room.Room
+import com.project.knotbook.KnotBookDatabase
 import com.project.knotbook.dao.PendingProjectDao
 import dagger.Module
 import dagger.Provides
@@ -19,7 +20,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(
         @ApplicationContext context: Context
-    ): KnotBookDatabase{
+    ): KnotBookDatabase {
         return Room.databaseBuilder(context,
             KnotBookDatabase::class.java,"knotbook_databse").build()
     }

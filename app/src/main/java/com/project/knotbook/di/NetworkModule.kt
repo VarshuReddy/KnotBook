@@ -1,5 +1,6 @@
-package com.project.knotbook
+package com.project.knotbook.di
 
+import com.project.knotbook.AuthInterceptor
 import com.project.knotbook.api.AuthApi
 import com.project.knotbook.api.DashboardApi
 import com.project.knotbook.api.ProjectApi
@@ -32,7 +33,7 @@ object NetworkModule {
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator
-    ): OkHttpClient{
+    ): OkHttpClient {
 
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY

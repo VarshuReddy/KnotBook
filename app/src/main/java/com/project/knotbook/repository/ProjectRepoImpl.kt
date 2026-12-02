@@ -13,6 +13,7 @@ import com.project.knotbook.model.ProjectNoteRequest
 import com.project.knotbook.model.ProjectNoteResponse
 import com.project.knotbook.model.ProjectPhotoResponse
 import com.project.knotbook.utils.NetworkMonitor
+import com.project.knotbook.utils.ProjectSyncScheduler
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -20,11 +21,13 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.HttpException
 import java.io.IOException
+import java.util.UUID
 
 class ProjectRepositoryImpl @Inject constructor(
     private val projectApi: ProjectApi,
     private val pendingProjectDao: PendingProjectDao,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val projectSyncScheduler: ProjectSyncScheduler
 ) : ProjectRepository {
 
     override suspend fun getProjects(
@@ -41,36 +44,54 @@ class ProjectRepositoryImpl @Inject constructor(
     ): CreateProjectResult {
 
         val online = networkMonitor.isOnline.first()
-
+        val id =  UUID.randomUUID().toString()
         if (!online) {
-            return saveProjectLocally(request)
+            return saveProjectLocally(request, id)
         }
 
         return try {
-            val project = projectApi.createProject(request)
+            val project = projectApi.createProject(
+                requestId = id,
+                request =request
+            )
 
             CreateProjectResult.Created(project)
 
         } catch (e: IOException) {
             // Network disappeared while the request was being made.
-            saveProjectLocally(request)
+            saveProjectLocally(request,id)
         }
     }
 
     private suspend fun saveProjectLocally(
-        request: CreateProjectRequest
+        request: CreateProjectRequest,
+        id: String
     ): CreateProjectResult.SavedOffline {
 
         val entity = PendingProjectEntity(
             title = request.title,
             category = request.category,
             status = request.status,
-            requestJson = Gson(). toJson(request)
+            requestJson = Gson(). toJson(request),
+            requestId = id
+
         )
 
         val localId = pendingProjectDao.insert(entity)
 
+        projectSyncScheduler.scheduleSync()
+
         return CreateProjectResult.SavedOffline(localId)
+    }
+
+    override suspend fun retryFailedProjects() {
+        pendingProjectDao.resetFailedProjects()
+        projectSyncScheduler.scheduleSync()
+    }
+
+    override suspend fun resumeProjectsAfterLogin() {
+        pendingProjectDao.resetAuthBlockedProjects()
+        projectSyncScheduler.scheduleSync()
     }
 
     override fun getPendingProjects(): Flow<List<PendingProjectEntity>> {

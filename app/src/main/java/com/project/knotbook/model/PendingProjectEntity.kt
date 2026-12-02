@@ -1,5 +1,6 @@
 package com.project.knotbook.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -7,6 +8,9 @@ import androidx.room.PrimaryKey
 data class PendingProjectEntity(
     @PrimaryKey(autoGenerate = true)
     val localId: Long = 0,
+
+    @ColumnInfo(defaultValue = "''")
+    val requestId: String = "",
 
     val title: String,
     val category: String?,

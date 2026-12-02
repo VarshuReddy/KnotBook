@@ -25,6 +25,11 @@ interface ProjectRepository {
         request: CreateProjectRequest
     ): CreateProjectResult
 
+     suspend fun retryFailedProjects() {
+    }
+
+    suspend fun resumeProjectsAfterLogin()
+
     fun getPendingProjects(): Flow<List<PendingProjectEntity>>
 
 

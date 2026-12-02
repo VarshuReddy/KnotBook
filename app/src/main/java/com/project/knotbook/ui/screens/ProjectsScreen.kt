@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.White
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -286,9 +287,12 @@ fun ProjectsScreen(
                             items(state.projects, key = { it.id }) { project ->
                                 ProjectCard(
                                     project = project,
-                                    onClick = { if (!project.isPendingSync) {
+                                    onClick = {
+                                        if (!project.isPendingSync) {
                                         onProjectClick(project.id)
-                                    }}
+                                    }
+                                    },
+                                    onRetryClick = { viewModel.retryFailedProjects() }
                                 )
                             }
                         }
@@ -327,7 +331,8 @@ private fun StatusChip(
 @Composable
 private fun ProjectCard(
     project: ProjectListItemResponse,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRetryClick: () -> Unit
 ) {
     val cardColor = when (project.status) {
         "IN_PROGRESS" -> Mint
@@ -339,7 +344,9 @@ private fun ProjectCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(enabled = !project.isPendingSync) {
+                onClick()
+            },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = cardColor)
     ) {
@@ -367,6 +374,48 @@ private fun ProjectCard(
                     color = Cocoa,
                     style = MaterialTheme.typography.labelSmall
                 )
+
+                if (project.isPendingSync) {
+
+                    when (project.syncStatus) {
+
+                        "PENDING" -> {
+                            Text(
+                                "Waiting to sync",
+                                color = MutedText,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+
+                        "SYNCING" -> {
+                            Text(
+                                "Syncing...",
+                                color = MutedText,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+
+                        "FAILED" -> {
+                            Text(
+                                "Sync failed",
+                                color = Color.Red,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+
+                            TextButton(onClick = onRetryClick) {
+                                Text("Retry", color = HotPink)
+                            }
+                        }
+
+                        "NEEDS_AUTH" -> {
+                            Text(
+                                "Please log in to sync",
+                                color = Color.Red,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
 
                 Text(
                     "${project.totalTimeMinutes} min crafted",
